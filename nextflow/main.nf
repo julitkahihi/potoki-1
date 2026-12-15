@@ -1,5 +1,6 @@
 nextflow.enable.types = true
 
+
 process blastn {
     container "${projectDir}/images/powb-blast.sif"
     
@@ -139,12 +140,14 @@ workflow {
         
         blout_ch = blastn(col_ch, in_ch).filter { rec -> rec.blout.size() > 0 }
         fout_ch  = filtres(col_ch, cov_ch, blout_ch)
-        
+
+        //modyfikowanie kanału wyjśćiowego filtres (file("filter_${asmid}.tsv")), tak żeby mógł zostać przyjęty przyez proces mlst, który jako pierwszy argument ma przyjmować record( asmid: String, flout: Path )
         fout_map_ch = fout_ch.map { path ->
             def asmid = (path.name =~ /filter_(.+)\.tsv/)[0][1]
             record( asmid: asmid, flout: path )
         }
-        
+
+        //przekazywanie pozostałych argumentów wejściowych do mlst jako kanały, które będą mogły być wykorzystane dla każdego asmid
         al_db_ch = channel.value(file("${projectDir}/input/alleles.fna"))
         bg_db_ch = channel.value(file("${projectDir}/input/bigsdb.tsv"))
         
@@ -157,12 +160,14 @@ workflow {
         tree_ch = tree(merge_ch,uniq_ch)
         
         publish:
+            //kanały z których wyjścia publikujemy
             tree = tree_ch
             merged = merge_ch
            
 }
 
 output {
+    //zapisywanie końcowych rezultatów do dwóch osobnych folderów
     tree {
         path 'tree'
         mode 'rellink'
@@ -172,3 +177,7 @@ output {
         mode 'rellink'
     }
 }
+
+
+
+
